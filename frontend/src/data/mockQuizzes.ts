@@ -1,0 +1,77 @@
+import { Quiz } from '../types';
+
+export const mockQuizzes: Record<string, Quiz> = {
+  'quiz-ml-204': {
+    id: 'quiz-ml-204',
+    courseId: 'course-ml-001',
+    moduleId: 'mod-ml-2',
+    lessonId: 'les-ml-204',
+    title: 'Linear & Logistic Regression Checkpoint',
+    description: 'Test your understanding of cost functions, gradient descent updates, and linear regression hypothesis formulation.',
+    timeLimitMinutes: 15,
+    totalQuestions: 4,
+    passingScorePercentage: 75,
+    questions: [
+      {
+        id: 'q1',
+        quizId: 'quiz-ml-204',
+        questionText: 'Which of the following cost functions is standard for Linear Regression optimization?',
+        options: [
+          { id: 'opt1', text: 'Cross-Entropy Loss' },
+          { id: 'opt2', text: 'Mean Squared Error (MSE)' },
+          { id: 'opt3', text: 'Hinge Loss' },
+          { id: 'opt4', text: 'Kullback-Leibler Divergence' },
+        ],
+        correctOptionId: 'opt2',
+        explanation: 'Mean Squared Error (MSE) measures the average squared difference between predictions and actual values, forming a convex surface optimal for linear regression.',
+        topicTag: 'Linear Regression',
+        hint: 'Think about measuring distance squared between real continuous labels and predictions.',
+      },
+      {
+        id: 'q2',
+        quizId: 'quiz-ml-204',
+        questionText: 'What happens if the learning rate alpha is set too large in Gradient Descent?',
+        options: [
+          { id: 'opt1', text: 'Convergence is achieved instantly' },
+          { id: 'opt2', text: 'The parameters stay completely static' },
+          { id: 'opt3', text: 'The algorithm may overshoot the minimum and fail to converge' },
+          { id: 'opt4', text: 'The cost function automatically turns into a straight line' },
+        ],
+        correctOptionId: 'opt3',
+        explanation: 'If alpha is too large, gradient descent takes giant steps that overshoot the minimum of the cost surface, leading to divergence.',
+        topicTag: 'Gradient Descent',
+        hint: 'Imagine taking giant leaps down a steep hill instead of measured steps.',
+      },
+      {
+        id: 'q3',
+        quizId: 'quiz-ml-204',
+        questionText: 'What is the analytical solution formula for Linear Regression called?',
+        options: [
+          { id: 'opt1', text: 'Simplex Equation' },
+          { id: 'opt2', text: 'Normal Equation' },
+          { id: 'opt3', text: 'Euler Formula' },
+          { id: 'opt4', text: 'Backpropagation Theorem' },
+        ],
+        correctOptionId: 'opt2',
+        explanation: 'The Normal Equation calculates theta directly using (X^T * X)^(-1) * X^T * y without requiring iterative steps.',
+        topicTag: 'Linear Regression',
+        hint: 'It solves for theta directly in matrix form without gradient iterations.',
+      },
+      {
+        id: 'q4',
+        quizId: 'quiz-ml-204',
+        questionText: 'Which probability distribution assumption underpins Ordinary Least Squares linear regression error terms?',
+        options: [
+          { id: 'opt1', text: 'Poisson Distribution' },
+          { id: 'opt2', text: 'Gaussian (Normal) Distribution' },
+          { id: 'opt3', text: 'Uniform Distribution' },
+          { id: 'opt4', text: 'Bernoulli Distribution' },
+        ],
+        correctOptionId: 'opt2',
+        explanation: 'Ordinary Least Squares assumes residual errors are normally distributed with zero mean and constant variance.',
+        topicTag: 'Probability',
+        hint: 'It is the standard bell curve distribution.',
+      },
+    ],
+  },
+};

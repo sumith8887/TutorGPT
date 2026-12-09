@@ -1,0 +1,153 @@
+# Implementation Plan - TutorGPT Frontend Foundation & Master Project Initialization
+
+Initialize and build the complete frontend foundation for **TutorGPT: AI-Powered LMS with a Personalized RAG Tutor**. The application will feature a modern, high-contrast, responsive educational SaaS UI with mock data, component-driven architecture, modular service layer, context-aware AI Tutor drawer, interactive learning modules (video, notes, quizzes, coding practice, assignments, progress, resources), and admin course management.
+
+---
+
+## User Review Required
+
+> [!IMPORTANT]
+> - The frontend is built using **React + TypeScript + Vite + Tailwind CSS + Lucide React + React Router v6**.
+> - Data access is strictly isolated behind service modules (`courseService.ts`, `quizService.ts`, etc.) returning mock data, ensuring seamless transition to Supabase and the Python RAG service later without UI refactoring.
+> - `AskTutorButton` & `TutorChat` utilize a global `TutorContext` to extract page-level metadata (course, module, lesson, quiz question, coding problem, progress) and provide contextual prompts and hints without spoiling quiz answers.
+
+---
+
+## Proposed Changes
+
+### 1. Root Workspace Structure
+
+Create root environment template, docker config, readme, documentation folders, and backend placeholders:
+
+- `TutorGPT/`
+  - `.env.example` (Contains `VITE_SUPABASE_URL=` and `VITE_SUPABASE_ANON_KEY=`)
+  - `.gitignore`
+  - `README.md`
+  - `docker-compose.yml`
+  - `rag/` (Placeholder directory for future Python RAG service)
+  - `supabase/` (`migrations/`, `functions/`, `seed/`)
+  - `data/` (`courses/nptel/`, `courses/swayam/`, `documents/`, `transcripts/`, `metadata/`, `quizzes/`)
+  - `docs/` (`architecture/`, `api/`, `database/`, `rag/`, `setup/`)
+
+---
+
+### 2. Frontend Application (`frontend/`) Setup & Configuration
+
+Set up a Vite React + TypeScript project with Tailwind CSS:
+- `package.json` (Dependencies: `react`, `react-dom`, `react-router-dom`, `@supabase/supabase-js`, `lucide-react`)
+- `vite.config.ts`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `tailwind.config.js`, `postcss.config.js`, `eslint.config.js`
+- `src/index.css` (Tailwind directives + custom glassmorphism, scrollbars, and modern theme variables)
+- `src/lib/supabase.ts` (Supabase client factory reading `import.meta.env`)
+
+---
+
+### 3. Data Models & Types (`src/types/`)
+
+- `auth.ts` (User, AuthState, LoginCredentials, RegisterData)
+- `course.ts` (CourseProvider, Course, Module, Lesson, CourseCategory, CourseFilters)
+- `lesson.ts` (Lesson, Video, Note, Transcript, LessonProgress)
+- `quiz.ts` (Quiz, Question, QuestionOption, QuizAttempt, QuizResult)
+- `assignment.ts` (Assignment, AssignmentSubmission, SubmissionStatus)
+- `progress.ts` (CourseProgress, LessonProgress, TopicPerformance, WeakTopic, Recommendation)
+- `resource.ts` (Resource, ResourceType, ResourceFilters)
+- `tutor.ts` (TutorContextState, TutorMessage, TutorConversation, TutorPromptSuggestion)
+
+---
+
+### 4. Service Architecture & Mock Data Layer (`src/services/` & `src/data/`)
+
+#### Mock Datasets:
+- `mockStudent.ts`: Active student profile with streak, stats, and enrolled courses.
+- `mockCourses.ts`: Comprehensive NPTEL & SWAYAM computer science courses (Machine Learning, DBMS, Data Structures, Web Dev).
+- `mockLessons.ts`: Detailed video URLs, notes, and transcripts.
+- `mockQuizzes.ts`: Multiple choice questions with explanations and topic tags.
+- `mockAssignments.ts`: Programming and written assignments.
+- `mockProgress.ts`: Overall, module, topic performance, and identified weak topics.
+- `mockResources.ts`: Downloadable lecture notes, slides, and cheat sheets.
+
+#### Services Layer (Interface Ready for Supabase):
+- `authService.ts`: Mock authentication operations.
+- `courseService.ts`: Fetch courses, details, provider filtering.
+- `lessonService.ts`: Fetch lesson content, mark lesson complete.
+- `quizService.ts`: Submit quiz attempts, compute score and weak topics.
+- `assignmentService.ts`: Fetch assignments and handle mock submissions.
+- `progressService.ts`: Fetch overall dashboard metrics, topic strengths/weaknesses.
+- `resourceService.ts`: Filter and search learning resources.
+- `tutorService.ts`: Context-aware mock AI responses (e.g. hints for quiz questions, step-by-step guidance for code errors, lesson summaries).
+
+---
+
+### 5. Contexts & Custom Hooks (`src/contexts/` & `src/hooks/`)
+
+- `TutorContext.tsx` & `useTutorContext.ts`: Holds global context (active page, lesson, quiz question, coding problem) and controls `TutorChat` open/close state.
+- `AuthContext.tsx` & `useAuth.ts`: Manages user login session and student/admin roles.
+- `CourseContext.tsx` & `useCourses.ts`: React hook wrappers around `courseService`.
+- `useProgress.ts`, `useQuiz.ts`: Custom state hooks for interactive tracking.
+
+---
+
+### 6. Layout & Shared UI Components (`src/components/`)
+
+- **`layout/`**: `StudentLayout.tsx`, `AdminLayout.tsx`, `Sidebar.tsx`, `Header.tsx`, `MobileNav.tsx`
+- **`common/`**: `Button.tsx`, `Modal.tsx`, `Loader.tsx`, `EmptyState.tsx`, `ErrorState.tsx`
+
+---
+
+### 7. Core Feature: AI Tutor Drawer (`src/components/tutor/`)
+
+- `AskTutorButton.tsx`: Floating action button fixed at bottom-right of every learning page.
+- `TutorChat.tsx`: Side drawer sliding in without obscuring full background page context.
+- `TutorContextHeader.tsx`: Visual banner showing active course/module/lesson/quiz context.
+- `TutorSuggestions.tsx`: Contextual prompt pills (e.g., "Give me a hint", "Explain this concept", "Debug my code").
+- `TutorMessage.tsx`: Chat bubble with code blocks, markdown-style formatting, and hint highlights.
+- `TutorInput.tsx`: Input box with quick prompt triggers.
+
+---
+
+### 8. Student Learning Modules (`src/components/` & `src/pages/student/`)
+
+- **Dashboard** (`Dashboard.tsx`): `WelcomeBanner`, `StatsCard`, `CourseCard`, `RecentActivity`, `UpcomingDeadlines`.
+- **Courses Catalog & Details** (`Courses.tsx`, `CourseDetails.tsx`): Search, provider filter (NPTEL/SWAYAM), expandable modules, lesson item checkmarks.
+- **Video Lesson & Notes** (`VideoLesson.tsx`, `Notes.tsx`): YouTube embedded player placeholder (`VideoPlayer`), progress slider, notes tab, transcript viewer (`TranscriptViewer`).
+- **Quiz Page** (`Quiz.tsx`): `QuizHeader`, `QuizTimer`, `QuestionCard`, `QuestionNavigation`, `QuizResult` with topic breakdown.
+- **Coding Practice** (`CodingPractice.tsx`): Problem statement sidebar, Monaco-style lightweight editor (`CodeEditor`), language selector (Python, JS, C++), test cases execution simulation (`TestCases`), output console (`CodeOutput`).
+- **Assignments** (`Assignments.tsx`, `AssignmentDetails.tsx`): Status badges, file submission dropzone UI, instructor feedback display.
+- **Progress Analytics** (`Progress.tsx`): Visual progress bars, radar/topic mastery cards (`TopicPerformance`), weak topics list (`WeakTopics`), recommended review paths (`ActivityChart`).
+- **Resources** (`Resources.tsx`): Searchable library of PDF/doc notes by course and provider.
+- **Settings** (`Settings.tsx`): Profile customization, learning targets, notification options.
+
+---
+
+### 9. Admin Portal (`src/pages/admin/`)
+
+- `Dashboard.tsx`: Key metrics (Total Enrolled Students, Active Courses, Completion Rate).
+- `Courses.tsx`: Course table with action buttons.
+- `CreateCourse.tsx` & `EditCourse.tsx`: Multi-step form for creating courses, modules, lessons.
+- `ImportCourse.tsx`: Provider selection (NPTEL / SWAYAM), URL input, auto-metadata preview parser simulation.
+- `Students.tsx`: Student list with progress tracking.
+- `Analytics.tsx`: High-level learning analytics.
+
+---
+
+### 10. Routing & Auth Guards (`src/routes/`)
+
+- `AppRoutes.tsx`: Defines all student, admin, and auth routes.
+- `ProtectedRoute.tsx`: Ensures user is logged in.
+- `AdminRoute.tsx`: Restricts access to admin users.
+
+---
+
+## Verification Plan
+
+### Automated Verification
+1. **Type Checking & Linting**:
+   - Run `npx tsc --noEmit` in `frontend/` to confirm zero TypeScript compilation errors.
+   - Run `npx eslint src` in `frontend/` to verify code quality.
+2. **Production Build**:
+   - Run `npm run build` in `frontend/` to confirm clean Vite bundling.
+
+### Manual Verification
+1. Launch `npm run dev` in `frontend/` and navigate through all routes:
+   - Student Dashboard, Course Catalog, Course Details, Video Lesson, Notes, Quiz, Coding Practice, Assignments, Progress, Resources, Admin Portal.
+2. Verify `AskTutorButton` and floating `TutorChat` drawer functionality across all screens, ensuring context dynamically updates (e.g. quiz question vs coding problem).
+3. Test Quiz completion flow and verify result calculation and weak topic generation.
