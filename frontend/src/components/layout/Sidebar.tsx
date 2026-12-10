@@ -11,6 +11,7 @@ import {
   BrainCircuit,
   GraduationCap,
 } from 'lucide-react';
+import { useProgress } from '../../hooks/useProgress';
 
 const studentNavItems = [
   { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
@@ -23,6 +24,9 @@ const studentNavItems = [
 ];
 
 export const Sidebar: React.FC = () => {
+  const { stats } = useProgress();
+  const overallProgress = stats?.overallProgressPercentage ?? 0;
+
   return (
     <aside className="w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0 h-screen sticky top-0 shadow-soft-xl z-20">
       {/* Brand Header */}
@@ -77,17 +81,17 @@ export const Sidebar: React.FC = () => {
       <div className="p-4 m-4 bg-slate-800/80 rounded-xl border border-slate-700/60">
         <div className="flex items-center gap-2 mb-2">
           <GraduationCap className="w-4 h-4 text-brand-400" />
-          <span className="text-xs font-semibold text-white">NPTEL & SWAYAM</span>
+          <span className="text-xs font-semibold text-white">NPTEL &amp; SWAYAM</span>
         </div>
         <p className="text-[11px] text-slate-400 leading-relaxed mb-3">
           Access verified lecture notes, quizzes, and AI RAG tutoring for all modules.
         </p>
         <div className="w-full bg-slate-700 h-1.5 rounded-full overflow-hidden">
-          <div className="bg-brand-500 h-full w-[68%]" />
+          <div className="bg-brand-500 h-full transition-all duration-500" style={{ width: `${overallProgress}%` }} />
         </div>
         <div className="flex justify-between items-center mt-1.5 text-[10px] text-slate-400">
-          <span>Overall Target</span>
-          <span className="font-semibold text-slate-200">68%</span>
+          <span>Overall Progress</span>
+          <span className="font-semibold text-slate-200">{overallProgress}%</span>
         </div>
       </div>
     </aside>

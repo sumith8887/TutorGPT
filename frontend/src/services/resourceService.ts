@@ -6,7 +6,7 @@ import { supabase, isMockMode } from '../lib/supabase';
 export const resourceService = {
   async getResources(filters?: Partial<ResourceFilters>): Promise<ServiceResponse<Resource[]>> {
     if (isMockMode) {
-      await new Promise((res) => setTimeout(res, 150));
+      await new Promise((res) => setTimeout(res, 120));
       let result = [...mockResources];
 
       if (filters) {
@@ -42,13 +42,20 @@ export const resourceService = {
             id,
             title
           )
-        `);
+        `)
+        .order('created_at', { ascending: false });
 
       if (filters?.provider && filters.provider !== 'All') {
         query = query.eq('provider', filters.provider);
       }
+      if (filters?.courseId && filters.courseId !== 'All') {
+        query = query.eq('course_id', filters.courseId);
+      }
+      if (filters?.type && filters.type !== 'All') {
+        query = query.eq('file_type', filters.type);
+      }
       if (filters?.searchQuery) {
-        query = query.ilike('title', `%${filters.searchQuery}%`);
+        query = query.or(`title.ilike.%${filters.searchQuery}%,description.ilike.%${filters.searchQuery}%`);
       }
 
       const { data, error } = await query;
@@ -57,20 +64,16 @@ export const resourceService = {
         return createServiceResponse<Resource[]>([], error.message, true);
       }
 
-      if (!data || data.length === 0) {
-        return createServiceResponse<Resource[]>([], null, true);
-      }
-
-      const resources: Resource[] = data.map((r: any) => ({
+      const resources: Resource[] = (data || []).map((r: any) => ({
         id: r.id,
         courseId: r.course_id,
-        courseTitle: r.courses?.title || 'NPTEL Course',
+        courseTitle: r.courses?.title || 'Course Resource',
         title: r.title,
         description: r.description || '',
-        type: (r.file_type as any) || 'PDF',
-        fileSize: '2.4 MB',
-        downloadUrl: r.file_url || 'https://nptel.ac.in',
-        provider: (r.provider as any) || 'NPTEL',
+        type: (r.file_type as Resource['type']) || 'PDF',
+        fileSize: r.file_size || '2.0 MB',
+        downloadUrl: r.file_url || '#',
+        provider: (r.provider as Resource['provider']) || 'NPTEL',
         uploadedAt: r.created_at,
       }));
 

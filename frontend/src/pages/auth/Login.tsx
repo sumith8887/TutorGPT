@@ -3,10 +3,11 @@ import { useAuth } from '../../hooks/useAuth';
 import { useNavigate, Link } from 'react-router-dom';
 import { BrainCircuit, Mail, Lock, ArrowRight, AlertCircle } from 'lucide-react';
 import { Button } from '../../components/common/Button';
+import { isMockMode, activeDataSource } from '../../lib/supabase';
 
 export const Login: React.FC = () => {
-  const [email, setEmail] = useState('alex.dev@tutorgpt.edu');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState(isMockMode ? 'alex.dev@tutorgpt.edu' : '');
+  const [password, setPassword] = useState(isMockMode ? 'password123' : '');
   const { login, isLoading, authError, clearError } = useAuth();
   const navigate = useNavigate();
 
@@ -28,6 +29,11 @@ export const Login: React.FC = () => {
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Welcome to TutorGPT</h1>
           <p className="text-xs text-slate-500">Sign in to access your RAG-powered course tutor</p>
+          {import.meta.env.DEV && (
+            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 uppercase">
+              Data Source: {activeDataSource}
+            </span>
+          )}
         </div>
 
         {authError && (
@@ -47,6 +53,7 @@ export const Login: React.FC = () => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="student@university.edu"
                 className="w-full pl-10 pr-4 py-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-brand-500"
               />
             </div>
@@ -66,6 +73,7 @@ export const Login: React.FC = () => {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
                 className="w-full pl-10 pr-4 py-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-brand-500"
               />
             </div>
@@ -77,7 +85,7 @@ export const Login: React.FC = () => {
         </form>
 
         <div className="text-center text-xs text-slate-500">
-          Don't have an account?{' '}
+          Don&apos;t have an account?{' '}
           <Link to="/register" className="font-bold text-brand-600 hover:underline">
             Register here
           </Link>

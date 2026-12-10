@@ -1,12 +1,21 @@
 import React from 'react';
 import { Course } from '../../types';
-import { User, Building, Clock, Star, ExternalLink } from 'lucide-react';
+import { User, Building, Clock, Star, ExternalLink, CheckCircle2, BookPlus } from 'lucide-react';
+import { Button } from '../common/Button';
 
 interface CourseHeaderProps {
   course: Course;
+  isEnrolled?: boolean;
+  isEnrolling?: boolean;
+  onEnroll?: () => void;
 }
 
-export const CourseHeader: React.FC<CourseHeaderProps> = ({ course }) => {
+export const CourseHeader: React.FC<CourseHeaderProps> = ({
+  course,
+  isEnrolled = false,
+  isEnrolling = false,
+  onEnroll,
+}) => {
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-soft-sm space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
@@ -49,8 +58,20 @@ export const CourseHeader: React.FC<CourseHeaderProps> = ({ course }) => {
           </div>
         </div>
 
-        {/* Source link & Action */}
+        {/* Enroll & Source Action */}
         <div className="shrink-0 flex flex-col gap-3">
+          {onEnroll && (
+            isEnrolled ? (
+              <span className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Enrolled</span>
+              </span>
+            ) : (
+              <Button variant="primary" size="sm" icon={BookPlus} isLoading={isEnrolling} onClick={onEnroll}>
+                Enroll in Course
+              </Button>
+            )
+          )}
           <a
             href={course.sourceUrl}
             target="_blank"

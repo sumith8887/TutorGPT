@@ -177,7 +177,7 @@ BEGIN
     );
 
     -- 6. RESOURCES
-    INSERT INTO public.resources (course_id, title, description, file_type, file_url, provider)
+    INSERT INTO public.resources (course_id, title, description, file_type, file_url, provider, file_size)
     VALUES
     (
         course1_id,
@@ -185,7 +185,8 @@ BEGIN
         'Downloadable PDF lecture slides covering vector calculus, matrix differentiation, and gradient derivations.',
         'PDF',
         'https://nptel.ac.in/courses/sample_ml_slides.pdf',
-        'NPTEL'
+        'NPTEL',
+        '3.2 MB'
     ),
     (
         course2_id,
@@ -193,7 +194,33 @@ BEGIN
         'Comprehensive notes on ER modelling, Boyce-Codd Normal Form (BCNF), and transaction isolation levels.',
         'PDF',
         'https://swayam.gov.in/courses/sample_dbms_notes.pdf',
-        'SWAYAM'
+        'SWAYAM',
+        '2.8 MB'
     );
+
+    -- 7. VIDEOS (1:1 metadata for lessons)
+    INSERT INTO public.videos (lesson_id, youtube_id, video_url, duration_seconds, provider)
+    VALUES
+    (les1_id, 'kHwlB_j7Hkc', 'https://www.youtube.com/watch?v=kHwlB_j7Hkc', 1500, 'YouTube'),
+    (les2_id, 'F6GSRDoB-Cg', 'https://www.youtube.com/watch?v=F6GSRDoB-Cg', 1800, 'YouTube'),
+    (les3_id, '9yeOJ0ZMUYw', 'https://www.youtube.com/watch?v=9yeOJ0ZMUYw', 1200, 'YouTube')
+    ON CONFLICT (lesson_id) DO NOTHING;
+
+    -- 8. CODING PROBLEMS
+    INSERT INTO public.coding_problems (id, course_id, lesson_id, title, difficulty, topic_tag, description_markdown, constraints, starter_code, test_cases)
+    VALUES
+    (
+        'd1111111-1111-1111-1111-111111111111',
+        course1_id,
+        les2_id,
+        'Implement Linear Regression Gradient Step',
+        'Medium',
+        'Gradient Descent',
+        E'### Problem Description\n\nGiven matrix $X$ of size $m \\times n$, target vector $y$ of size $m$, current parameter vector $\\theta$ of size $n$, and learning rate $\\alpha$, write a function `gradient_step(X, y, theta, alpha)` that returns updated parameters $\\theta$.\n\n#### Mathematical Formula:\n$$\\theta := \\theta - \\frac{\\alpha}{m} X^T (X \\theta - y)$$',
+        ARRAY['1 <= m <= 1000 (number of training samples)', '1 <= n <= 50 (number of features)', 'Vectorized operations should be used.'],
+        '{"python": "import numpy as np\n\ndef gradient_step(X, y, theta, alpha):\n    X = np.array(X, dtype=float)\n    y = np.array(y, dtype=float)\n    theta = np.array(theta, dtype=float)\n    m = len(y)\n    # TODO: Compute prediction errors and gradient\n    return theta\n", "javascript": "function gradientStep(X, y, theta, alpha) {\n    // Write your code here\n    return theta;\n}\n"}'::jsonb,
+        '[{"id": "tc1", "input": "X = [[1, 1], [1, 2]], y = [2, 3], theta = [0, 0], alpha = 0.1", "expectedOutput": "[0.25, 0.4]", "isPublic": true}, {"id": "tc2", "input": "X = [[1, 3], [1, 4]], y = [5, 7], theta = [0.1, 0.2], alpha = 0.05", "expectedOutput": "[0.28, 0.81]", "isPublic": true}]'::jsonb
+    )
+    ON CONFLICT (id) DO NOTHING;
 
 END $$;

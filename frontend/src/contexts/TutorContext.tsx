@@ -1,10 +1,18 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
-import { TutorActiveContext, TutorMessage, TutorPromptSuggestion } from '../types';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import {
+  TutorActiveContext,
+  TutorConversationSummary,
+  TutorMessage,
+  TutorPromptSuggestion,
+} from '../types';
 import { tutorService } from '../services/tutorService';
+import { useAuth } from '../hooks/useAuth';
 
 interface TutorContextType {
   isOpen: boolean;
   activeContext: TutorActiveContext;
+  activeConversationId: string | null;
+  conversations: TutorConversationSummary[];
   messages: TutorMessage[];
   suggestions: TutorPromptSuggestion[];
   isLoading: boolean;
@@ -13,6 +21,7 @@ interface TutorContextType {
   toggleTutor: () => void;
   setContext: (context: Partial<TutorActiveContext>) => void;
   sendMessage: (text: string) => Promise<void>;
+  loadConversation: (conversationId: string) => Promise<void>;
   clearHistory: () => void;
 }
 
@@ -23,18 +32,55 @@ const defaultContext: TutorActiveContext = {
 
 const TutorContext = createContext<TutorContextType | undefined>(undefined);
 
+function buildWelcomeMessage(userName?: string): TutorMessage {
+  const greetingName = userName ? ` ${userName.split(' ')[0]}` : '';
+  return {
+    id: 'welcome-msg',
+    sender: 'tutor',
+    text: `Hi${greetingName}! I am your TutorGPT assistant. I can see the course, lesson, quiz question, or coding problem you are working on. How can I help you learn today?`,
+    timestamp: 'Just now',
+  };
+}
+
 export const TutorProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, isAuthenticated } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [activeContext, setActiveContextState] = useState<TutorActiveContext>(defaultContext);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [conversations, setConversations] = useState<TutorConversationSummary[]>([]);
+  const [dynamicPrompts, setDynamicPrompts] = useState<string[] | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [messages, setMessages] = useState<TutorMessage[]>([
-    {
-      id: 'welcome-msg',
-      sender: 'tutor',
-      text: '👋 Hi Alex! I am your TutorGPT assistant. I know what lesson or quiz question you are currently viewing. How can I help you learn today?',
-      timestamp: 'Just now',
-    },
-  ]);
+  const [messages, setMessages] = useState<TutorMessage[]>([buildWelcomeMessage(user?.name)]);
+
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0].id === 'welcome-msg') {
+        return [buildWelcomeMessage(user?.name)];
+      }
+      return prev;
+    });
+  }, [user?.name]);
+
+  const refreshConversations = useCallback(async () => {
+    if (!isAuthenticated) {
+      setConversations([]);
+      return;
+    }
+    const res = await tutorService.getConversations();
+    if (res.data) {
+      setConversations(res.data);
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      refreshConversations();
+    } else {
+      setConversations([]);
+      setActiveConversationId(null);
+      setMessages([buildWelcomeMessage()]);
+    }
+  }, [isAuthenticated, refreshConversations]);
 
   const openTutor = useCallback(() => setIsOpen(true), []);
   const closeTutor = useCallback(() => setIsOpen(false), []);
@@ -45,9 +91,18 @@ export const TutorProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       ...prev,
       ...partialContext,
     }));
+    setDynamicPrompts(null);
   }, []);
 
-  const suggestions = tutorService.getSuggestedPrompts(activeContext);
+  const baseSuggestions = tutorService.getSuggestedPrompts(activeContext);
+  const suggestions: TutorPromptSuggestion[] = dynamicPrompts?.length
+    ? dynamicPrompts.map((promptText, i) => ({
+        id: `dyn-${i}`,
+        label: promptText.length > 42 ? `${promptText.slice(0, 39)}...` : promptText,
+        promptText,
+        category: activeContext.contentType,
+      }))
+    : baseSuggestions;
 
   const sendMessage = async (text: string) => {
     if (!text.trim() || isLoading) return;
@@ -63,26 +118,56 @@ export const TutorProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsLoading(true);
 
     try {
-      const res = await tutorService.sendMessage(text, activeContext);
+      const res = await tutorService.sendMessage(text, activeContext, activeConversationId);
       if (res.data) {
-        setMessages((prev) => [...prev, res.data!]);
+        setActiveConversationId(res.data.conversationId);
+        setMessages((prev) => [...prev, res.data!.message]);
+        if (res.data.message.suggestedPrompts?.length) {
+          setDynamicPrompts(res.data.message.suggestedPrompts);
+        }
+        refreshConversations();
+      } else {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `err-${Date.now()}`,
+            sender: 'tutor',
+            text: res.error || 'Unable to reach the AI Tutor service right now. Please try again.',
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            isError: true,
+          },
+        ]);
       }
-    } catch (err) {
-      console.error('Tutor error:', err);
+    } catch (err: any) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          sender: 'tutor',
+          text: err?.message || 'Unexpected error communicating with AI Tutor.',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          isError: true,
+        },
+      ]);
     } finally {
       setIsLoading(false);
     }
   };
 
+  const loadConversation = async (conversationId: string) => {
+    setIsLoading(true);
+    const res = await tutorService.getConversationMessages(conversationId);
+    if (res.data) {
+      setActiveConversationId(conversationId);
+      setMessages(res.data.length > 0 ? res.data : [buildWelcomeMessage(user?.name)]);
+    }
+    setIsLoading(false);
+  };
+
   const clearHistory = () => {
-    setMessages([
-      {
-        id: `welcome-${Date.now()}`,
-        sender: 'tutor',
-        text: 'History cleared. What topic or problem would you like to explore next?',
-        timestamp: 'Just now',
-      },
-    ]);
+    setActiveConversationId(null);
+    setDynamicPrompts(null);
+    setMessages([buildWelcomeMessage(user?.name)]);
   };
 
   return (
@@ -90,6 +175,8 @@ export const TutorProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       value={{
         isOpen,
         activeContext,
+        activeConversationId,
+        conversations,
         messages,
         suggestions,
         isLoading,
@@ -98,6 +185,7 @@ export const TutorProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         toggleTutor,
         setContext,
         sendMessage,
+        loadConversation,
         clearHistory,
       }}
     >

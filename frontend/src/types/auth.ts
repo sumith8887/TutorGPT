@@ -1,14 +1,22 @@
 export type UserRole = 'student' | 'admin';
 
+export interface LearningPreferences {
+  autoHints: boolean;
+  revisionReminders: boolean;
+}
+
 export interface Student {
   id: string;
   email: string;
   name: string;
   avatarUrl?: string;
+  bio?: string;
   role: UserRole;
   enrolledCourseIds: string[];
   learningStreak: number; // days
   totalHoursLearned: number;
+  points?: number;
+  learningPreferences?: LearningPreferences;
   createdAt: string;
 }
 

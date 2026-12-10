@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Student, LoginCredentials, RegisterData } from '../types';
-import { authService } from '../services/authService';
+import { authService, UpdateProfileInput } from '../services/authService';
 import { supabase, isMockMode } from '../lib/supabase';
 
 interface AuthContextType {
@@ -9,8 +9,10 @@ interface AuthContextType {
   isLoading: boolean;
   authError: string | null;
   login: (credentials: LoginCredentials) => Promise<boolean>;
-  register: (data: RegisterData) => Promise<boolean>;
+  register: (data: RegisterData) => Promise<{ success: boolean; confirmationRequired?: boolean }>;
   forgotPassword: (email: string) => Promise<boolean>;
+  updatePassword: (newPassword: string) => Promise<boolean>;
+  updateProfile: (input: UpdateProfileInput) => Promise<boolean>;
   logout: () => Promise<void>;
   switchRole: (role: 'student' | 'admin') => void;
   clearError: () => void;
@@ -30,7 +32,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const res = await authService.getCurrentUser();
     if (res.data) {
       setUser(res.data);
-    } else if (res.error && !isMockMode) {
+    } else if (!isMockMode) {
       setUser(null);
     }
     setIsLoading(false);
@@ -40,8 +42,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshUser();
 
     if (!isMockMode) {
-      const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event) => {
-        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange(async (event) => {
+        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
           const res = await authService.getCurrentUser();
           if (res.data) setUser(res.data);
         } else if (event === 'SIGNED_OUT') {
@@ -69,18 +73,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const register = async (data: RegisterData): Promise<boolean> => {
+  const register = async (
+    data: RegisterData
+  ): Promise<{ success: boolean; confirmationRequired?: boolean }> => {
     setIsLoading(true);
     setAuthError(null);
     const res = await authService.register(data);
     setIsLoading(false);
-    if (res.data) {
-      setUser(res.data);
-      return true;
-    } else {
-      setAuthError(res.error || 'Registration failed. Please try again.');
-      return false;
+    if (res.error) {
+      setAuthError(res.error);
+      return { success: false };
     }
+    if (res.data?.user) {
+      setUser(res.data.user);
+      return { success: true, confirmationRequired: false };
+    }
+    if (res.data?.confirmationRequired) {
+      return { success: true, confirmationRequired: true };
+    }
+    setAuthError('Registration could not be completed.');
+    return { success: false };
   };
 
   const forgotPassword = async (email: string): Promise<boolean> => {
@@ -95,6 +107,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return true;
   };
 
+  const updatePassword = async (newPassword: string): Promise<boolean> => {
+    setIsLoading(true);
+    setAuthError(null);
+    const res = await authService.updatePassword(newPassword);
+    setIsLoading(false);
+    if (res.error) {
+      setAuthError(res.error);
+      return false;
+    }
+    return true;
+  };
+
+  const updateProfile = async (input: UpdateProfileInput): Promise<boolean> => {
+    setAuthError(null);
+    const res = await authService.updateProfile(input);
+    if (res.data) {
+      setUser(res.data);
+      return true;
+    }
+    setAuthError(res.error || 'Failed to update profile');
+    return false;
+  };
+
   const logout = async () => {
     setIsLoading(true);
     await authService.logout();
@@ -103,6 +138,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const switchRole = (role: 'student' | 'admin') => {
+    // Security: role switching is strictly restricted to mock development mode
+    if (!isMockMode) return;
     if (user) {
       setUser({ ...user, role });
     }
@@ -120,6 +157,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login,
         register,
         forgotPassword,
+        updatePassword,
+        updateProfile,
         logout,
         switchRole,
         clearError,

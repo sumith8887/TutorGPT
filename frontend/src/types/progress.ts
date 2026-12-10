@@ -30,7 +30,7 @@ export interface Recommendation {
   id: string;
   title: string;
   reason: string; // e.g. "Weak topic detected in Probability", "Continue Module 3"
-  actionType: 'lesson' | 'quiz' | 'coding';
+  actionType: 'lesson' | 'quiz' | 'coding' | 'tutor' | 'assignment' | 'notes';
   targetUrl: string;
   priority: 'High' | 'Medium' | 'Low';
 }
@@ -39,4 +39,12 @@ export interface ActivityDay {
   date: string;
   hoursSpent: number;
   lessonsCompleted: number;
+}
+
+export interface RecentActivityItem {
+  id: string;
+  activityType: 'lesson_completed' | 'quiz_submitted' | 'assignment_submitted' | 'coding_submitted' | 'tutor_chat' | 'course_enrolled';
+  title: string;
+  courseTitle: string;
+  createdAt: string;
 }

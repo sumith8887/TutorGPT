@@ -43,3 +43,16 @@ export interface CodingProblem {
   starterCode: Record<string, string>; // language -> code template
   testCases: TestCase[];
 }
+
+export interface CodingSubmission {
+  id: string;
+  problemId: string;
+  language: string;
+  sourceCode: string;
+  passedCount: number;
+  totalCount: number;
+  isSuccess: boolean;
+  stdout: string;
+  stderr: string;
+  createdAt: string;
+}

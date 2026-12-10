@@ -42,6 +42,7 @@ export interface Course {
   modules: Module[];
   enrolledStudentsCount: number;
   rating: number;
+  isPublished?: boolean;
 }
 
 export interface CourseFilters {

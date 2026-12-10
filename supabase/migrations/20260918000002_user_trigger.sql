@@ -11,7 +11,7 @@ BEGIN
     NEW.email,
     COALESCE(NEW.raw_user_meta_data->>'full_name', SPLIT_PART(NEW.email, '@', 1)),
     COALESCE(NEW.raw_user_meta_data->>'avatar_url', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=250'),
-    COALESCE(NEW.raw_user_meta_data->>'role', 'student')
+    'student' -- Security: always assign student role on self-signup; admins must be promoted server-side
   )
   ON CONFLICT (id) DO UPDATE SET
     email = EXCLUDED.email,
@@ -21,7 +21,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 -- Trigger firing on auth.users insert
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
