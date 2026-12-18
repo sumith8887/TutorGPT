@@ -1,42 +1,44 @@
 # API Endpoints Specification - TutorGPT
 
-Documenting the REST endpoints exposed by the **Python RAG Service** and **Supabase Database Service**.
+REST endpoints exposed by the **Python RAG Microservice** (`http://localhost:8000`).
 
 ---
 
-## Python RAG Service API (`http://localhost:8000/api/rag`)
+## Authentication & Authorization
 
-### 1. Health Check
-- **Endpoint**: `GET /api/rag/health`
+- All `/api/tutor/*`, `/api/rag/chat`, `/api/ingestion/*`, and `/api/code/execute` endpoints require a valid Supabase JWT in the `Authorization: Bearer <token>` header.
+- `/api/ingestion/*` endpoints additionally require the authenticated user's `public.profiles.role` to be `'admin'` (`403 Forbidden` otherwise).
+
+---
+
+## 1. Health Check
+- **Endpoints**: `GET /health`, `GET /api/rag/health`
+- **Auth**: Public
 - **Response**:
 ```json
 {
-  "status": "healthy",
+  "service": "TutorGPT Python RAG Service",
+  "status": "online",
   "vector_store": {
+    "backend": "pgvector",
     "total_chunks": 12,
-    "vocabulary_size": 245,
+    "embedding_provider": "openai",
     "status": "ready"
-  }
+  },
+  "llm_provider": "openai",
+  "code_execution_configured": false,
+  "api_version": "2.0.0"
 }
 ```
 
-### 2. Trigger Ingestion
-- **Endpoint**: `POST /api/rag/ingest`
-- **Response**:
+## 2. Context-Aware Tutor Chat
+- **Endpoints**: `POST /api/tutor/chat`, `POST /api/rag/chat`
+- **Auth**: Authenticated Student or Admin
+- **Request**:
 ```json
 {
-  "status": "success",
-  "documents_processed": 3,
-  "total_chunks_indexed": 12
-}
-```
-
-### 3. Context-Aware Tutor Chat
-- **Endpoint**: `POST /api/rag/chat`
-- **Request Payload**:
-```json
-{
-  "query": "What happens if learning rate alpha is too large?",
+  "message": "What happens if learning rate alpha is too large?",
+  "conversation_id": "optional-uuid",
   "context": {
     "contentType": "quiz",
     "courseId": "11111111-1111-1111-1111-111111111111",
@@ -45,21 +47,38 @@ Documenting the REST endpoints exposed by the **Python RAG Service** and **Supab
   }
 }
 ```
-- **Response Payload**:
+- **Response**:
 ```json
 {
-  "answer": "💡 **Tutor Hint**: Recall that the gradient descent step update is theta := theta - alpha * grad(J). If alpha is too large, the update step takes massive jumps across the cost surface.",
+  "answer": "...",
   "citations": [
     {
-      "id": "chunk-a1b2c3d4",
+      "id": "chunk-uuid",
       "source": "NPTEL",
       "title": "Gradient Descent Optimization Algorithm",
+      "document_id": "doc-uuid",
+      "page_number": 1,
+      "chunk_index": 0,
       "score": 0.8924
     }
   ],
-  "suggested_prompts": [
-    "Can you explain the formula again?",
-    "What is the difference between alpha being too large vs too small?"
-  ]
+  "suggested_prompts": ["..."],
+  "conversation_id": "conv-uuid",
+  "retrieval_status": "matched",
+  "llm_provider": "openai",
+  "vector_backend": "pgvector"
 }
 ```
+
+## 3. Conversation History
+- `GET /api/tutor/conversations` — List authenticated user's tutor conversations.
+- `GET /api/tutor/conversations/{conversation_id}/messages` — Retrieve ordered messages for a conversation owned by the caller.
+
+## 4. Document Ingestion (Admin Only)
+- `POST /api/ingestion/documents` — Ingest JSON `title`, `course_id`, optional `module_id`/`lesson_id`, `provider`, and `content_text`.
+- `POST /api/ingestion/upload` — Multipart form upload (`file` `.pdf`/`.txt`/`.md`, `title`, `course_id`, optional `module_id`/`lesson_id`, `provider`).
+- `GET /api/ingestion/documents` — List indexed documents and job statuses.
+- `GET /api/ingestion/jobs/{job_id}` — Check a specific ingestion job status.
+
+## 5. Secure Code Execution Proxy
+- `POST /api/code/execute` — Proxies `{ problem_id, language, source_code, test_cases }` to configured external sandbox (`CODE_EXECUTION_PROVIDER`). Returns `503` if no sandbox provider is configured.

@@ -1,111 +1,133 @@
-# 🎓 TutorGPT: AI-Powered LMS with a Personalized RAG Tutor
+# TutorGPT: AI-Powered LMS with a Personalized RAG Tutor
 
-**TutorGPT** is a production-grade educational SaaS platform and Learning Management System (LMS) specifically tailored for **NPTEL** and **SWAYAM** course materials. It integrates a context-aware **Retrieval-Augmented Generation (RAG) AI Tutor** that provides instant hints, mathematical explanations, transcript citations, and coding assistance without spoiling quiz answers.
-
----
-
-## 🌟 Key Features
-
-- 👨‍🎓 **Student Learning Portal**:
-  - **Interactive Dashboard**: Track learning streak, study statistics, enrolled courses, and upcoming assignment deadlines.
-  - **NPTEL & SWAYAM Course Catalog**: Filter courses by provider, category, and skill level with real database persistence.
-  - **Video Lessons & Transcripts**: Embedded video player, structured markdown lecture notes, and transcript viewer.
-  - **Adaptive Quiz Engine**: Interactive quizzes with timers, option breakdowns, explanations, and topic tag mastery tracking.
-  - **In-Browser Coding Practice**: Code editor with language selection (Python, C++, JS), test cases, and execution console.
-  - **Assignment Submissions**: Persisted assignment submissions and feedback tracking.
-  - **Progress Analytics**: Topic performance breakdown, weak-topic identification, and recommended review paths.
-
-- 🛠️ **Admin Management Portal**:
-  - **Course Management**: Create, edit, publish, and delete courses, modules, and lessons.
-  - **Document Ingestion & RAG Indexing**: Upload permitted course notes and PDFs for vector chunking and similarity indexing.
-  - **NPTEL/SWAYAM Course Importer**: Metadata extraction and syllabus auto-parsing.
-  - **Student Roster & Analytics**: Enrollment metrics, quiz pass rates, and completion statistics.
-
-- 🤖 **Context-Aware AI Tutor Drawer (`AskTutorButton`)**:
-  - Floating bottom-right action trigger sliding out a non-intrusive side drawer.
-  - Dynamically extracts active context (course, module, lesson, quiz question, or coding problem).
-  - **Pedagogical Quiz Hint Rule**: Enforces guidance through hints and formulas without revealing exact quiz answers.
-  - **Python FastAPI RAG Service & pgvector**: Semantic vector retrieval and context synthesis.
+**TutorGPT** is an integrated Learning Management System (LMS) tailored for **NPTEL** and **SWAYAM** course materials, combining React + TypeScript + Supabase with a Python FastAPI Retrieval-Augmented Generation (RAG) Tutor microservice.
 
 ---
 
-## 🏗️ Architecture & Technology Stack
+## Key Features
 
-- **Frontend Application (`frontend/`)**: React 18, TypeScript, Vite, Tailwind CSS, Lucide React, React Router v6.
-- **Database & Auth (`supabase/`)**: PostgreSQL, Supabase Auth, Row Level Security (RLS) policies, PostgreSQL triggers, `pgvector` extension for vector embeddings.
-- **Python RAG Microservice (`rag/`)**: FastAPI, Uvicorn, Sentence Chunker, Vector Similarity Index Manager.
+- **Student Learning Portal**:
+  - **Interactive Dashboard**: Real-time enrollment count, completed lessons, quiz accuracy, learning streak, recent activity, upcoming assignment deadlines, and personalized recommendations.
+  - **NPTEL & SWAYAM Course Catalog**: Search and filter by provider, category, and level; course enrollment; expandable modules; video lessons, markdown notes, and searchable lecture transcripts.
+  - **Adaptive Quiz Engine**: Instructions screen, countdown timer with auto-submit, question navigation, duplicate-submit protection, detailed answer explanations, topic mastery updates, and weak-topic identification.
+  - **Coding Practice**: Multi-language editor (`python`, `javascript`, `cpp`), sample test cases, submission history, and isolated external sandbox execution proxy (`/api/code/execute`).
+  - **Assignments**: Assignment details, text + file upload submissions (`assignment-submissions` storage bucket), grading status, and instructor feedback.
+  - **Progress & Personalization**: Course completion rates, 14-day study activity chart, topic performance breakdown, weak topics, and synthesized study recommendations.
+
+- **Admin Management Portal**:
+  - **Course & Curriculum Management**: Create, edit, publish/unpublish, and delete courses, modules, lessons, and learning resources.
+  - **Document Upload & RAG Ingestion**: Upload PDF, TXT, or Markdown notes (or paste transcripts) for text cleaning, SHA-256 duplicate detection, chunking, embedding, and persistent `pgvector` storage.
+  - **NPTEL/SWAYAM Importer**: Register official course URLs, provider metadata, and initial lecture transcripts.
+  - **Student Directory & Analytics**: Live platform metrics, student roster, and cohort weak-topic distribution.
+
+- **Context-Aware AI Tutor (`AskTutorButton` & `TutorChat`)**:
+  - Fixed bottom-right drawer accessible across all student learning pages without navigating away.
+  - Extracts active context (course, module, lesson, quiz question, coding problem + user code, or weak topics).
+  - Enforces pedagogical quiz hints without revealing exact answers, renders source citations (with page numbers when available), and persists conversation history in Supabase.
+
+---
+
+## Architecture & Technology Stack
+
+- **Frontend (`frontend/`)**: React 18, TypeScript, Vite, Tailwind CSS, Lucide React, React Router v6, `@supabase/supabase-js`.
+- **Database, Auth & Storage (`supabase/`)**: PostgreSQL with `pgvector`, Supabase Auth (JWT), Row Level Security (RLS), privilege-escalation triggers, and Storage buckets (`course-resources`, `course-documents`, `assignment-submissions`, `avatars`).
+- **Python RAG Microservice (`rag/`)**: FastAPI, Uvicorn, `pypdf`, `httpx`, configurable LLM (`openai`, `groq`, `gemini`, `anthropic`, or explicit `local` dev fallback) and embeddings (`openai`, `gemini`, or `local` dev fallback), plus secure external sandbox proxy (`piston` / `judge0`).
 - **Containerization**: Docker & Docker Compose (`docker-compose.yml`).
 
 ---
 
-## 🔐 Environment Configuration
+## Environment Configuration
 
-Create or update `frontend/.env.local`:
+### 1. Frontend (`frontend/.env.local`)
 
 ```env
 # Data Source Switch ('mock' or 'supabase')
 VITE_DATA_SOURCE=supabase
 
-# Supabase Credentials
+# Supabase Public Credentials
 VITE_SUPABASE_URL=https://mghyplmegrmpkuslxyqw.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key_here
 
-# RAG Service API Endpoint
+# Python RAG Service API Endpoint
 VITE_RAG_SERVICE_URL=http://localhost:8000
+```
+
+### 2. Python RAG Backend (`rag/.env`)
+
+Copy `rag/.env.example` to `rag/.env` (never commit secrets or expose `SUPABASE_SERVICE_ROLE_KEY` or `LLM_API_KEY` to the browser):
+
+```env
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+SUPABASE_URL=https://mghyplmegrmpkuslxyqw.supabase.co
+SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key_here
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key_here
+VECTOR_STORE_BACKEND=auto
+LLM_PROVIDER=openai
+LLM_MODEL=gpt-4o-mini
+LLM_API_KEY=your_llm_api_key_here
+EMBEDDING_PROVIDER=openai
+EMBEDDING_MODEL=text-embedding-3-small
+CODE_EXECUTION_PROVIDER=none
+CODE_EXECUTION_API_URL=
 ```
 
 ---
 
-## 📊 Database Migrations & Supabase Setup
+## Database Migrations & Supabase Setup
 
-The repository contains versioned SQL migrations under `supabase/migrations/`:
+All SQL migrations are under `supabase/migrations/`:
 
-1. `20260918000000_initial_schema.sql` - Core LMS tables (profiles, courses, modules, lessons, enrollments, lesson_progress, quizzes, assignments, resources, tutor_conversations).
-2. `20260918000001_rls_policies.sql` - Row Level Security policies protecting private records and admin operations.
-3. `20260918000002_user_trigger.sql` - Automated profile creation trigger on `auth.users` insert.
-4. `20260918000003_rag_and_analytics_schema.sql` - `pgvector` vector extension, `documents`, `document_chunks`, `ingestion_jobs`, `student_topic_performance`, `recommendations`, and similarity search function (`match_document_chunks`).
-5. `20260918000004_storage_setup.sql` - Supabase storage buckets (`course-resources`, `course-documents`, `assignment-submissions`, `avatars`) and object security policies.
+1. `20260918000000_initial_schema.sql` — Core LMS tables.
+2. `20260918000001_rls_policies.sql` — Row Level Security policies and `is_admin()`.
+3. `20260918000002_user_trigger.sql` — Secure profile creation trigger on `auth.users` insert (forces `student` role).
+4. `20260918000003_rag_and_analytics_schema.sql` — `pgvector` extension, `documents`, `document_chunks`, `ingestion_jobs`, `student_topic_performance`, `recommendations`, and `match_document_chunks` RPC.
+5. `20260918000004_storage_setup.sql` — Storage buckets and object policies.
+6. `20260918000005_complete_schema_and_security.sql` — Adds `course_providers`, `videos`, `quiz_answers`, `coding_problems`, `coding_submissions`, `student_activity`, HNSW vector index, and role-escalation protection trigger.
 
-To apply migrations manually in Supabase SQL Editor:
-Copy contents of `supabase/migrations/*.sql` in sequential order and execute.
+**Migration Instructions**:
+1. Take a database backup / snapshot in the Supabase Dashboard before applying changes to an existing database.
+2. Execute `supabase/migrations/*.sql` in ascending filename order in the Supabase SQL Editor (or via `supabase db push` if linked with Supabase CLI).
+3. Optionally execute `supabase/seed/seed.sql` on a fresh database to populate sample NPTEL & SWAYAM courses, lessons, quizzes, assignments, and coding problems.
+4. Promote an admin account manually in SQL Editor:
+   ```sql
+   UPDATE public.profiles SET role = 'admin' WHERE email = 'your-admin@example.com';
+   ```
 
 ---
 
-## 🚀 Quick Start Guide
+## Running Locally
 
-### Option 1: Standalone Local Development
-
-1. **Start Frontend Application**:
+### Frontend
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Open `http://localhost:5173`.
 
-2. **Start Python RAG Microservice**:
+### Python RAG Service
 ```bash
 cd rag
 pip install -r requirements.txt
-python main.py
+uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
-Open `http://localhost:8000` (Swagger interactive docs at `http://localhost:8000/docs`).
 
-### Option 2: Docker Compose
-
+### Docker Compose
 ```bash
 docker-compose up --build
 ```
 
 ---
 
-## 🧪 Testing & Verification
+## Testing & Verification
 
-- **Frontend Production Build**: Run `npm run build` inside `frontend/` (`npx tsc -b && vite build`).
-- **Python Backend Test**: Run `python -m py_compile main.py` inside `rag/`.
+- **Frontend Build & Type Check**: `cd frontend && npm run build`
+- **Frontend Lint**: `cd frontend && npm run lint`
+- **Python Syntax & API Tests**: `cd rag && python test_api.py`
 
 ---
 
-## 📄 License
+## Known Limitations & External Configuration
 
-This project is licensed under the MIT License.
+- **Remote Supabase Migrations**: Applying SQL migrations requires Supabase Dashboard SQL Editor access or a Supabase CLI session/service credentials.
+- **Generative LLM & Embeddings**: Set `LLM_PROVIDER` + `LLM_API_KEY` and `EMBEDDING_PROVIDER` in `rag/.env` for live model generation; otherwise the backend explicitly uses `local_dev_fallback`.
+- **Code Execution Sandbox**: Arbitrary student code is never executed on the main application server. Configure `CODE_EXECUTION_PROVIDER` (`piston` or `judge0`) and `CODE_EXECUTION_API_URL` in `rag/.env`; otherwise `/api/code/execute` returns HTTP `503` reporting the configuration requirement.

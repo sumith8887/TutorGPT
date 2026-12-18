@@ -1,12 +1,13 @@
 import React from 'react';
 import { Resource } from '../../types';
-import { FileText, Download, Presentation, FileCode, Layers } from 'lucide-react';
+import { FileText, Download, Presentation, FileCode, Layers, Eye } from 'lucide-react';
 
 interface ResourceCardProps {
   resource: Resource;
+  onPreview?: (resource: Resource) => void;
 }
 
-export const ResourceCard: React.FC<ResourceCardProps> = ({ resource }) => {
+export const ResourceCard: React.FC<ResourceCardProps> = ({ resource, onPreview }) => {
   const getTypeIcon = () => {
     switch (resource.type) {
       case 'PDF':
@@ -40,16 +41,30 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({ resource }) => {
         <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{resource.description}</p>
       </div>
 
-      <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
-        <span className="text-slate-400 font-medium">{resource.courseTitle}</span>
-        <a
-          href={resource.downloadUrl}
-          download
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 font-bold transition-colors"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Download</span>
-        </a>
+      <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs gap-2">
+        <span className="text-slate-400 font-medium truncate">{resource.courseTitle}</span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onPreview && (
+            <button
+              type="button"
+              onClick={() => onPreview(resource)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold transition-colors"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Preview</span>
+            </button>
+          )}
+          <a
+            href={resource.downloadUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            download
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 font-bold transition-colors"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Open</span>
+          </a>
+        </div>
       </div>
     </div>
   );

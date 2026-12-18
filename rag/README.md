@@ -1,29 +1,25 @@
-# TutorGPT Python RAG Service Architecture
+# TutorGPT Python RAG Microservice
 
-This microservice provides Retrieval-Augmented Generation (RAG) capabilities for TutorGPT.
+FastAPI backend providing Supabase JWT verification, PDF/TXT/Markdown document ingestion, 384-d embeddings, Supabase `pgvector` retrieval, LLM synthesis, and an external code sandbox proxy.
 
-## Directory Layout & Pipeline
+## Actual Modules
 
-```text
-rag/
-├── ingestion/               # PDF, Document & Video Transcript Loaders
-│   ├── pdfLoader/           # PyMuPDF / Unstructured PDF extraction
-│   ├── documentLoader/      # Markdown & DOCX document parser
-│   ├── transcriptLoader/    # YouTube & NPTEL transcript sync
-│   └── contentCleaner/      # Noise reduction & text normalization
-├── processing/              # Text Chunking & Embeddings
-│   ├── chunking/            # RecursiveCharacterTextSplitter (500 tokens, 50 overlap)
-│   ├── embeddings/          # SentenceTransformers / OpenAI Embeddings
-│   └── metadata/            # Course, Module & Topic tagging
-├── retrieval/               # Vector Search & Reranking
-│   ├── retriever/           # pgvector HNSW similarity search
-│   ├── reranker/            # Cross-Encoder / Cohere Rerank
-│   └── filters/             # Course & Lesson metadata filters
-├── generation/              # Prompt Templates & LLM Synthesis
-│   ├── prompts/             # Contextual system prompts & hint guards
-│   ├── tutor/               # Specialized Tutor agent logic
-│   └── responseFormatter/   # Markdown & math formatting
-├── vectorstore/             # Supabase pgvector client wrapper
-├── evaluation/              # RAGAS metrics & retrieval accuracy benchmarks
-└── main.py                  # FastAPI Application Entrypoint
+- `main.py` — FastAPI routes, Supabase JWT auth (`get_current_user`), admin RBAC (`require_admin_user`), rate limiting, and explicit CORS.
+- `config.py` — Server-side environment configuration (`rag/.env`).
+- `ingestion/extractor.py` — File validation, PDF/TXT/MD text extraction (`pypdf`), whitespace cleaning, and SHA-256 content hashing.
+- `ingestion/chunker.py` — Sliding-window text chunker preserving page numbers and chunk indices.
+- `services/embedding_provider.py` — 384-d L2-normalized embeddings (`openai`, `gemini`, or `local` dev fallback).
+- `services/supabase_client.py` — HTTP client for Supabase GoTrue verification, PostgREST persistence, and `match_document_chunks` RPC.
+- `vector_store/index_manager.py` — Primary Supabase `pgvector` store with explicit in-memory TF-IDF development fallback.
+- `services/llm_provider.py` — Configurable LLM synthesis (`openai`, `groq`, `gemini`, `anthropic`, or `local` dev fallback) with retries, timeouts, and quiz hint enforcement.
+- `services/rag_service.py` — End-to-end RAG orchestration and honest source citation formatting.
+- `services/code_executor.py` — Isolated external code execution sandbox proxy (`piston` / `judge0`; returns `503` if unconfigured).
+- `test_api.py` — Automated FastAPI test suite.
+
+## Running & Testing
+
+```bash
+pip install -r requirements.txt
+python test_api.py
+uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```

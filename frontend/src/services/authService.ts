@@ -139,7 +139,7 @@ export const authService = {
       });
 
       if (error) {
-        return createServiceResponse(null, error.message, true);
+        return createServiceResponse<{ user: Student | null; confirmationRequired: boolean }>(null, error.message, true);
       }
 
       if (authData.session && authData.user) {
@@ -149,7 +149,11 @@ export const authService = {
 
       return createServiceResponse({ user: null, confirmationRequired: true }, null, true);
     } catch (err: any) {
-      return createServiceResponse(null, err.message || 'Registration failed', true);
+      return createServiceResponse<{ user: Student | null; confirmationRequired: boolean }>(
+        null,
+        err.message || 'Registration failed',
+        true
+      );
     }
   },
 

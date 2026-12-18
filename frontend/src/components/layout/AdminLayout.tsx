@@ -53,7 +53,7 @@ export const AdminLayout: React.FC = () => {
         </nav>
       </aside>
 
-      <MobileNav isOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
+      <MobileNav isOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} isAdmin />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         <Header onToggleMobileNav={() => setMobileNavOpen(true)} />

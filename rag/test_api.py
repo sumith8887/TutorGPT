@@ -30,6 +30,31 @@ def _admin_user():
     }
 
 
+def _build_minimal_pdf(text: str) -> bytes:
+    """Builds a valid single-page PDF containing `text` for pypdf extraction tests."""
+    safe = text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    stream = f"BT /F1 12 Tf 72 720 Td ({safe}) Tj ET".encode("latin-1")
+    objs = [
+        b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+        b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
+        f"4 0 obj << /Length {len(stream)} >> stream\n".encode("latin-1") + stream + b"\nendstream endobj\n",
+        b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+    ]
+    header = b"%PDF-1.4\n"
+    offsets = []
+    body = bytearray(header)
+    for obj in objs:
+        offsets.append(len(body))
+        body.extend(obj)
+    xref_pos = len(body)
+    body.extend(f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode("latin-1"))
+    for off in offsets:
+        body.extend(f"{off:010d} 00000 n \n".encode("latin-1"))
+    body.extend(f"trailer << /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("latin-1"))
+    return bytes(body)
+
+
 def run_all_tests():
     # Use isolated memory store for deterministic offline unit tests
     settings.VECTOR_STORE_BACKEND = "memory"
@@ -182,6 +207,21 @@ def run_all_tests():
             assert upload_res.status_code == 200
             assert upload_res.json()["chunks_created"] >= 1
             print("[PASS] Admin multipart Markdown upload & ingestion OK")
+
+            # Multipart PDF upload & extraction
+            pdf_bytes = _build_minimal_pdf("NPTEL Lecture: Backpropagation computes gradients via chain rule.")
+            pdf_upload = client.post(
+                "/api/ingestion/upload",
+                data={
+                    "title": "Backpropagation Lecture PDF",
+                    "course_id": "11111111-1111-1111-1111-111111111111",
+                    "provider": "NPTEL",
+                },
+                files={"file": ("backprop.pdf", pdf_bytes, "application/pdf")},
+            )
+            assert pdf_upload.status_code == 200
+            assert pdf_upload.json()["chunks_created"] >= 1
+            print("[PASS] Admin multipart PDF extraction & ingestion OK")
 
             # Unsupported file extension rejected
             bad_upload = client.post(

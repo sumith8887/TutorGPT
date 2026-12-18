@@ -36,6 +36,14 @@ export interface AdminDocumentRecord {
   ingestion_jobs?: { id: string; status: string; chunks_created: number; error_message?: string }[];
 }
 
+export interface IngestResultPayload {
+  job_id: string;
+  document_id: string;
+  chunks_created: number;
+  status: string;
+  message: string;
+}
+
 export const adminService = {
   async getDashboardMetrics(): Promise<ServiceResponse<AdminDashboardMetrics>> {
     if (isMockMode) {
@@ -181,11 +189,11 @@ export const adminService = {
     lessonId?: string;
     provider: string;
     contentText: string;
-  }): Promise<ServiceResponse<{ job_id: string; document_id: string; chunks_created: number; status: string; message: string }>> {
+  }): Promise<ServiceResponse<IngestResultPayload>> {
     const { data: sessionData } = await supabase.auth.getSession();
     const token = sessionData?.session?.access_token;
     if (!token && !isMockMode) {
-      return createServiceResponse(null, 'Admin authentication required.', true);
+      return createServiceResponse<IngestResultPayload>(null, 'Admin authentication required.', true);
     }
 
     const res = await fetch(`${ragServiceUrl}/api/ingestion/documents`, {
@@ -206,9 +214,9 @@ export const adminService = {
 
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return createServiceResponse(null, body?.detail || `Ingestion failed (HTTP ${res.status})`, true);
+      return createServiceResponse<IngestResultPayload>(null, body?.detail || `Ingestion failed (HTTP ${res.status})`, true);
     }
-    return createServiceResponse(body, null, true);
+    return createServiceResponse<IngestResultPayload>(body, null, true);
   },
 
   async ingestFileUpload(input: {
@@ -218,11 +226,11 @@ export const adminService = {
     moduleId?: string;
     lessonId?: string;
     provider: string;
-  }): Promise<ServiceResponse<{ job_id: string; document_id: string; chunks_created: number; status: string; message: string }>> {
+  }): Promise<ServiceResponse<IngestResultPayload>> {
     const { data: sessionData } = await supabase.auth.getSession();
     const token = sessionData?.session?.access_token;
     if (!token && !isMockMode) {
-      return createServiceResponse(null, 'Admin authentication required.', true);
+      return createServiceResponse<IngestResultPayload>(null, 'Admin authentication required.', true);
     }
 
     const form = new FormData();
@@ -243,9 +251,9 @@ export const adminService = {
 
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return createServiceResponse(null, body?.detail || `File upload ingestion failed (HTTP ${res.status})`, true);
+      return createServiceResponse<IngestResultPayload>(null, body?.detail || `File upload ingestion failed (HTTP ${res.status})`, true);
     }
-    return createServiceResponse(body, null, true);
+    return createServiceResponse<IngestResultPayload>(body, null, true);
   },
 
   async listDocuments(): Promise<ServiceResponse<AdminDocumentRecord[]>> {

@@ -3,7 +3,7 @@ import { mockLessons } from '../data/mockLessons';
 import { createServiceResponse, ServiceResponse } from './api';
 import { supabase, isMockMode } from '../lib/supabase';
 
-function buildTranscriptSegments(lessonId: string, transcriptText?: string | null, durationMinutes = 15): TranscriptSegment[] {
+function buildTranscriptSegments(transcriptText?: string | null, durationMinutes = 15): TranscriptSegment[] {
   if (!transcriptText || !transcriptText.trim()) return [];
   const sentences = transcriptText
     .split(/(?<=[.!?])\s+/)
@@ -75,7 +75,7 @@ export const lessonService = {
         .eq('lesson_id', lessonId)
         .maybeSingle();
 
-      const segments = buildTranscriptSegments(data.id, data.transcript_text, data.duration_minutes || 15);
+      const segments = buildTranscriptSegments(data.transcript_text, data.duration_minutes || 15);
 
       const lesson: Lesson = {
         id: data.id,
